@@ -1,0 +1,23 @@
+# 构建产物
+build/
+dist/
+*.dmg
+*.app/
+
+# 本地桌面旧版备份
+.desktop-prev/
+
+# WorkBuddy 项目数据（非源码）
+.workbuddy/
+
+# macOS 系统文件
+.DS_Store
+*.swp
+.AppleDouble
+.LSOverride
+._*
+
+# 签名相关（私钥/配置不入库）
+*.p12
+*.p8
+*.mobileprovision
