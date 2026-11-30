@@ -1,63 +1,54 @@
 import AppKit
 
-// 生成小米键盘应用图标：小米橙渐变背景 + 白色键盘 + "MI" 键帽，输出 iconset 目录
+// 生成图标：以小米官方 logo 为基础（小米橙圆角方块 + 白色 "mi" 字标），
+// 下方叠加键帽元素，表明这是"小米键盘"的专用管理工具。
 let out = CommandLine.arguments[1]
 let S: CGFloat = 1024
 let icon = NSImage(size: NSSize(width: S, height: S))
 icon.lockFocus()
 
-// 背景：小米橙渐变，macOS 标准圆角方块
+// 小米官方品牌橙 #FF6900，macOS 圆角方块
 let bgRect = NSRect(x: S * 0.08, y: S * 0.08, width: S * 0.84, height: S * 0.84)
 let bg = NSBezierPath(roundedRect: bgRect, xRadius: S * 0.19, yRadius: S * 0.19)
 let bgGradient = NSGradient(colors: [
-    NSColor(calibratedRed: 1.00, green: 0.48, blue: 0.10, alpha: 1),  // 亮橙
-    NSColor(calibratedRed: 0.92, green: 0.30, blue: 0.04, alpha: 1),  // 深橙
+    NSColor(calibratedRed: 1.00, green: 0.41, blue: 0.00, alpha: 1),  // #FF6900
+    NSColor(calibratedRed: 0.94, green: 0.34, blue: 0.02, alpha: 1),
 ])!
 bgGradient.draw(in: bg, angle: -90)
 
-// 键盘面板（白色圆角矩形）
-let panelRect = NSRect(x: S * 0.21, y: S * 0.29, width: S * 0.58, height: S * 0.42)
-let panel = NSBezierPath(roundedRect: panelRect, xRadius: S * 0.06, yRadius: S * 0.06)
-NSColor.white.setFill()
-panel.fill()
-
-// 键帽：两行小键 + 一行带 "MI" 的空格键，深灰色保证在白色面板上清晰
-let keyColor = NSColor(calibratedRed: 0.16, green: 0.18, blue: 0.22, alpha: 1)
-keyColor.setFill()
-let keyW: CGFloat = S * 0.052
-let keyH: CGFloat = S * 0.052
-let gap: CGFloat = S * 0.014
-let startX: CGFloat = S * 0.275
-let row1Y: CGFloat = S * 0.575
-let row2Y: CGFloat = S * 0.480
-
-for row in [row1Y, row2Y] {
-    for i in 0..<6 {
-        let r = NSRect(x: startX + CGFloat(i) * (keyW + gap), y: row, width: keyW, height: keyH)
-        NSBezierPath(roundedRect: r, xRadius: S * 0.010, yRadius: S * 0.010).fill()
-    }
-}
-
-// 空格键：宽键 + "MI" 字样
-let spaceRect = NSRect(x: S * 0.375, y: S * 0.365, width: S * 0.25, height: keyH)
-NSBezierPath(roundedRect: spaceRect, xRadius: S * 0.010, yRadius: S * 0.010).fill()
-// 两侧小键
-for x in [S * 0.275, S * 0.665] {
-    let r = NSRect(x: x, y: S * 0.365, width: keyW, height: keyH)
-    NSBezierPath(roundedRect: r, xRadius: S * 0.010, yRadius: S * 0.010).fill()
-}
-
-// "MI" 文字（小米橙，居中在深灰空格键上）
-let mi = "MI" as NSString
-let font = NSFont.boldSystemFont(ofSize: S * 0.040)
+// 白色 "mi" 字标（小米 logo 核心元素），居中偏上
+let mi = "mi" as NSString
+let font = NSFont.boldSystemFont(ofSize: S * 0.22)
 let attrs: [NSAttributedString.Key: Any] = [
     .font: font,
-    .foregroundColor: NSColor(calibratedRed: 1.0, green: 0.48, blue: 0.10, alpha: 1),
+    .foregroundColor: NSColor.white,
+    .kern: -S * 0.008,
 ]
-let textSize = mi.size(withAttributes: attrs)
-let tx = spaceRect.midX - textSize.width / 2
-let ty = spaceRect.midY - textSize.height / 2 + S * 0.004
-mi.draw(at: NSPoint(x: tx, y: ty), withAttributes: attrs)
+let miSize = mi.size(withAttributes: attrs)
+let miX = (S - miSize.width) / 2
+let miY = S * 0.50
+mi.draw(at: NSPoint(x: miX, y: miY), withAttributes: attrs)
+
+// 键帽元素：mi 字标下方两排白色键帽，表明"键盘"用途
+let keyW: CGFloat = S * 0.038
+let keyH: CGFloat = S * 0.036
+let gap: CGFloat = S * 0.011
+let white = NSColor.white
+white.setFill()
+func drawKeyRow(y: CGFloat, count: Int) {
+    let w = CGFloat(count) * keyW + CGFloat(count - 1) * gap
+    for i in 0..<count {
+        let r = NSRect(x: (S - w) / 2 + CGFloat(i) * (keyW + gap), y: y, width: keyW, height: keyH)
+        NSBezierPath(roundedRect: r, xRadius: S * 0.007, yRadius: S * 0.007).fill()
+    }
+}
+// 半透明键帽，避免抢 mi 的视觉焦点
+NSGraphicsContext.saveGraphicsState()
+NSGraphicsContext.current?.shouldAntialias = true
+white.withAlphaComponent(0.92).setFill()
+drawKeyRow(y: S * 0.335, count: 10)
+drawKeyRow(y: S * 0.275, count: 10)
+NSGraphicsContext.restoreGraphicsState()
 
 icon.unlockFocus()
 
