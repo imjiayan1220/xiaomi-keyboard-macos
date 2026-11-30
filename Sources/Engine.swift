@@ -438,23 +438,40 @@ final class Engine: ObservableObject {
     /// - ⌘⇧5 → 截屏工具栏（支持录制）
     /// - Returns: 是否由本函数处理
     @discardableResult
-    /// 截屏动作：按用户习惯直接存入剪贴板（-c），不落盘。
+    /// 截屏动作：截图到临时文件，再由本进程写入剪贴板。
+    /// 不依赖 screencapture 的 -c（后台进程调用时常静默失败），改为显式读写更可靠。
     /// ⌘⇧3=全屏、⌘⇧4=区域、⌘⇧5=窗口（Pause 键对应窗口截图）。
     private func takeScreenshotIfNeeded(mods: UInt64, key: Int) -> Bool {
         guard mods & Flags.cmd != 0, mods & Flags.shift != 0 else { return false }
         let mode: [String]
         switch key {
-        case Int(kVK_ANSI_3):  mode = ["-x", "-c"]   // 全屏静音 → 剪贴板
-        case Int(kVK_ANSI_4):  mode = ["-i", "-c"]   // 区域选择 → 剪贴板
-        case Int(kVK_ANSI_5):  mode = ["-w", "-c"]   // 窗口选择 → 剪贴板
+        case Int(kVK_ANSI_3):  mode = ["-x"]   // 全屏静音
+        case Int(kVK_ANSI_4):  mode = ["-i"]   // 区域选择
+        case Int(kVK_ANSI_5):  mode = ["-w"]   // 窗口选择
         default:               return false
         }
+        let tmp = NSTemporaryDirectory() + "xk-scap-\(UUID().uuidString).png"
         DispatchQueue.global(qos: .userInitiated).async {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-            p.arguments = mode
-            try? p.run()
-            p.waitUntilExit()
+            p.arguments = mode + [tmp]
+            let errPipe = Pipe(); p.standardError = errPipe
+            do {
+                try p.run()
+                p.waitUntilExit()
+                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+                guard p.terminationStatus == 0, let img = NSImage(contentsOfFile: tmp) else {
+                    NSLog("XKSCAP fail exit=\(p.terminationStatus) err=\(err)")
+                    return
+                }
+                let pb = NSPasteboard.general
+                pb.clearContents()
+                pb.writeObjects([img])
+                try? FileManager.default.removeItem(atPath: tmp)
+                NSLog("XKSCAP ok size=\(img.size)")
+            } catch {
+                NSLog("XKSCAP catch \(error)")
+            }
         }
         return true
     }
