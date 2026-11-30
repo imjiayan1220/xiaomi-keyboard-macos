@@ -455,23 +455,17 @@ final class Engine: ObservableObject {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
             p.arguments = mode + [tmp]
-            let errPipe = Pipe(); p.standardError = errPipe
             do {
                 try p.run()
                 p.waitUntilExit()
-                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
                 guard p.terminationStatus == 0, let img = NSImage(contentsOfFile: tmp) else {
-                    NSLog("XKSCAP fail exit=\(p.terminationStatus) err=\(err)")
                     return
                 }
                 let pb = NSPasteboard.general
                 pb.clearContents()
                 pb.writeObjects([img])
                 try? FileManager.default.removeItem(atPath: tmp)
-                NSLog("XKSCAP ok size=\(img.size)")
-            } catch {
-                NSLog("XKSCAP catch \(error)")
-            }
+            } catch { }
         }
         return true
     }
