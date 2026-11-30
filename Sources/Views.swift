@@ -79,6 +79,36 @@ struct Sidebar: View {
     }
 }
 
+/// TKL-87 键盘的产品示意图（SwiftUI 绘制，模拟实体键盘的键位布局）
+struct KeyboardIllustration: View {
+    var body: some View {
+        VStack(spacing: 3) {
+            // 功能键行：Esc + F1~F12
+            keyRow([1] + Array(repeating: 1, count: 12) + [1], unit: 6)
+            Spacer().frame(height: 3)
+            // 主键盘区：数字行 + QWERTY 三行 + 修饰键行
+            keyRow(Array(repeating: 1, count: 14), unit: 7)
+            keyRow([1.5] + Array(repeating: 1, count: 12) + [1.5], unit: 7)
+            keyRow([1.75] + Array(repeating: 1, count: 11) + [2.25], unit: 7)
+            keyRow([2.25] + Array(repeating: 1, count: 10) + [2.75], unit: 7)
+            keyRow([1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25], unit: 7)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+    }
+
+    /// 一行键帽：widths 是每个键的相对宽度（1 = 标准键）
+    private func keyRow(_ widths: [Double], unit: CGFloat) -> some View {
+        HStack(spacing: 2) {
+            ForEach(Array(widths.enumerated()), id: \.offset) { _, w in
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(Color.secondary.opacity(0.45))
+                    .frame(width: unit * CGFloat(w), height: unit)
+            }
+        }
+    }
+}
+
 /// Logi 风格的设备卡片：产品图 + 名称 + 连接状态 / 电量
 struct DeviceCard: View {
     @ObservedObject var e: Engine
@@ -88,7 +118,7 @@ struct DeviceCard: View {
         VStack(spacing: 8) {
             ZStack {
                 RoundedRectangle(cornerRadius: 14).fill(.quaternary.opacity(0.5))
-                Image(systemName: "keyboard.fill").font(.system(size: 54, weight: .ultraLight)).foregroundStyle(.secondary).padding(.vertical, 24)
+                KeyboardIllustration().foregroundStyle(.secondary).padding(.vertical, 20)
             }
             Text(d?.name ?? "Xiaomi 键盘").font(.headline).lineLimit(1)
             HStack(spacing: 5) {
