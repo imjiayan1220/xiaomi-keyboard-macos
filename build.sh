@@ -15,7 +15,7 @@ cp Info.plist "$APP/Contents/Info.plist"
 if [ ! -f tools/AppIcon.icns ]; then
   mkdir -p build/AppIcon.iconset
   swiftc tools/make-icon.swift -o build/make-icon
-  build/make-icon build/AppIcon.iconset tools/XiaomiLogo.png
+  build/make-icon build/AppIcon.iconset
   iconutil -c icns build/AppIcon.iconset -o tools/AppIcon.icns
 fi
 cp tools/AppIcon.icns "$APP/Contents/Resources/"
